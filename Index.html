@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Madiar GAMES: ҚИМЫЛ-ҚОЗҒАЛЫС АРЕНАСЫ</title>
+<title>Madiar GAMES: КАМЕРА ЖЕКПЕ-ЖЕГІ 4.1 ULTIMATE SOUND</title>
 
 <!-- TensorFlow.js & Pose Detection -->
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0"></script>
@@ -364,7 +364,7 @@ body {
     </div>
 
     <div id="header-panel">
-        <div id="title">✨ Madiar GAMES: ҚИМЫЛ АРЕНАСЫ</div>
+        <div id="title">🔥 Madiar GAMES: 3 РАУНД</div>
         <div id="round-timer-box">РАУНД 1/3 | ⏳ 60с</div>
     </div>
 
@@ -373,12 +373,12 @@ body {
         <div class="playerName">
             <span style="color:#00eaff;">🔵</span> <span id="p1-name">1-ОЙЫНШЫ</span> (Жеңіс: <span id="wins1">0</span>)
         </div>
-        <div class="sub-text">🏆 Ұпай</div><div class="barBox"><div class="barFill" id="health1"></div></div>
-        <div class="sub-text">⚡ Белсенділік:</div>
+        <div class="barBox"><div class="barFill" id="health1"></div></div>
+        <div class="sub-text">⚡ Энергия (Супер-атакалар):</div>
         <div class="barBox"><div class="barFill" id="energy1"></div></div>
         <div class="status-row">
             <div class="combo-text" id="combo1">Комбо: x0</div>
-            <div class="block-status" id="block1">✅ ЖЕСТ ҚАБЫЛДАНДЫ</div>
+            <div class="block-status" id="block1">🛡️ БЛОК</div>
         </div>
     </div>
 
@@ -387,21 +387,21 @@ body {
         <div class="playerName">
             <span id="p2-name-label">2-ОЙЫНШЫ</span> (Жеңіс: <span id="wins2">0</span>) <span style="color:#ff0055;">🔴</span>
         </div>
-        <div class="sub-text">🏆 Ұпай</div><div class="barBox"><div class="barFill" id="health2"></div></div>
-        <div class="sub-text">⚡ Белсенділік:</div>
+        <div class="barBox"><div class="barFill" id="health2"></div></div>
+        <div class="sub-text">⚡ Энергия:</div>
         <div class="barBox"><div class="barFill" id="energy2"></div></div>
         <div class="status-row">
-            <div class="block-status" id="block2">✅ ЖЕСТ ҚАБЫЛДАНДЫ</div>
+            <div class="block-status" id="block2">🛡️ БЛОК</div>
             <div class="combo-text" id="combo2">Комбо: x0</div>
         </div>
     </div>
 
-    <div class="action" id="action1">🔵 Қимылды күтіп тұр...</div>
-    <div class="action" id="action2">🔴 Қимылды күтіп тұр...</div>
+    <div class="action" id="action1">🔵 Күтілуде...</div>
+    <div class="action" id="action2">🔴 Күтілуде...</div>
 
     <div id="countdown">3</div>
 
-    <!-- ОЙЫН СТАТИСТИКАСЫ ЖӘНЕ РАУНД НӘТИЖЕСІ -->
+    <!-- СТАТИСТИКА ЖӘНЕ РАУНД НӘТИЖЕСІ -->
     <div id="winner">
         <div id="winnerText">🏆 РАУНД АЯҚТАЛДЫ!</div>
         <div class="stats-container" id="stats-content"></div>
@@ -410,620 +410,686 @@ body {
 
     <!-- МӘЗІР -->
     <div id="start-screen">
-        <div class="menu-title">✨ ҚИМЫЛ РЕЖИМІН ТАҢДАҢЫЗ</div>
+        <div class="menu-title">🥊 РЕЖИМДІ ТАҢДАҢЫЗ</div>
         <button class="menu-btn" id="btn-pvp" disabled onclick="startGameMode('pvp')">👥 2 ОЙЫНШЫ (КАМЕРА)</button>
-        <button class="menu-btn ai-btn" id="btn-ai" disabled onclick="startGameMode('ai')">🤖 ИИ-МЕН ҚИМЫЛ ЖАРЫСЫ</button>
-        <div id="loading-status">⚡ Қимылды тану моделі жүктелуде...</div>
+        <button class="menu-btn ai-btn" id="btn-ai" disabled onclick="startGameMode('ai')">🤖 БОЙ С ИИ (РОБОТҚА ҚАРСЫ)</button>
+        <div id="loading-status">⚡ ИИ модель жүктелуде, күте тұрыңыз...</div>
     </div>
 
 </div>
 
 <script>
-'use strict';
 
-const video = document.getElementById('camera');
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
+const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
 
-let detector = null;
-let gameMode = 'pvp';
-let currentRound = 1;
-const maxRounds = 3;
-let roundWins = [0, 0];
-let scores = [0, 0];
-let energy = [0, 0];
-let combo = [0, 0];
-let gestureCounts = [0, 0];
-let lastGestureAt = [0, 0];
-let lastComboAt = [0, 0];
-let handsWereRaised = [false, false];
-let previousKeypoints = [null, null];
-let gameStarted = false;
-let roundTimer = 60;
-let timerInterval = null;
-let animationRequest = null;
-let aiState = {
-  x: null,
-  side: null,
-  action: 'idle',
-  actionStartedAt: 0,
-  actionEndsAt: 0,
-  nextDecisionAt: 0,
-  lastScoredAt: 0,
-  walkPhase: 0
-};
-
-const GESTURE_COOLDOWN_MS = 1100;
-const COMBO_TIMEOUT_MS = 1800;
-const MIN_SAFE_GAP_RATIO = 0.14;
-const MIN_SAFE_GAP_PX = 165;
-
+/* ---------------- AUDIO & SPEECH SYNTHESIS ---------------- */
 let audioCtx = null;
+
 function initAudio() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  } catch (error) {
-    console.warn('Audio unavailable:', error);
-  }
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+function speakEraStudio() {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // Алдыңғы дауыстарды тазарту
+        let utterance = new SpeechSynthesisUtterance("Madiar Games");
+        utterance.rate = 0.9;
+        utterance.pitch = 0.8;
+        utterance.volume = 1.0;
+        window.speechSynthesis.speak(utterance);
+    }
 }
 
 function playSound(type) {
-  try {
-    initAudio();
-    if (!audioCtx) return;
-    const oscillator = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    oscillator.connect(gain);
-    gain.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
-    oscillator.type = 'sine';
-    if (type === 'score') {
-      oscillator.frequency.setValueAtTime(520, now);
-      oscillator.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-      gain.gain.setValueAtTime(0.20, now);
-      gain.gain.linearRampToValueAtTime(0.005, now + 0.16);
-      oscillator.start(now);
-      oscillator.stop(now + 0.16);
-    } else {
-      oscillator.frequency.setValueAtTime(360, now);
-      oscillator.frequency.setValueAtTime(520, now + 0.08);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.linearRampToValueAtTime(0.005, now + 0.18);
-      oscillator.start(now);
-      oscillator.stop(now + 0.18);
-    }
-  } catch (error) {
-    console.warn('Sound could not play:', error);
-  }
+    try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'hit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        } else if (type === 'super') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.4);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        } else if (type === 'block') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.setValueAtTime(600, now + 0.1);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+    } catch(e) {}
 }
 
-function speakIntro() {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance('Madiar Games');
-    utterance.rate = 0.9;
-    utterance.pitch = 0.9;
-    window.speechSynthesis.speak(utterance);
-  } catch (error) {
-    console.warn('Speech unavailable:', error);
-  }
-}
+/* ---------------- GAME STATE ---------------- */
+let gameMode = 'pvp'; 
+let currentRound = 1;
+let maxRounds = 3;
+let roundWins = [0, 0]; 
 
+let health = [100, 100];
+let energy = [0, 0]; 
+let combo = [0, 0];
+let isBlocking = [false, false];
+
+let stats = {
+    hits: [0, 0],
+    supers: [0, 0],
+    totalDamageDealt: [0, 0]
+};
+
+let lastAttack = [0, 0];
+let lastCombo = [0, 0];
+let previousKeypoints = [null, null];
+
+let gameStarted = false;
+let countdownFinished = false;
+let roundTimer = 60;
+let timerInterval = null;
+
+let projectiles = [];
+let detector = null;
+let aiPosition = null;
+let aiPhase = 0;
+let lastAiAction = 0;
+
+const ATTACK_COOLDOWN = 650; 
+const COMBO_TIMEOUT = 1800;
+const HIT_SPEED_THRESHOLD = 10;
+const HIT_DISTANCE = 1.85; // body-scale units; avoids requiring physical contact
+
+/* ---------------- PRELOAD MODEL & INTRO ---------------- */
 async function initModel() {
-  const statusText = document.getElementById('loading-status');
-  const btnPvp = document.getElementById('btn-pvp');
-  const btnAi = document.getElementById('btn-ai');
-  const startScreen = document.getElementById('start-screen');
+    const statusText = document.getElementById("loading-status");
+    const btnPvp = document.getElementById("btn-pvp");
+    const btnAi = document.getElementById("btn-ai");
+    const startScreen = document.getElementById("start-screen");
 
-  setTimeout(speakIntro, 300);
-  setTimeout(() => startScreen.classList.add('active'), 2800);
+    // Интро кезінде дауысты іске қосу
+    setTimeout(() => {
+        speakEraStudio();
+    }, 300);
 
-  try {
-    statusText.textContent = 'Қимылды тану моделі іске қосылуда...';
-    if (!window.poseDetection || !window.tf) {
-      throw new Error('TensorFlow.js кітапханалары жүктелмеді. Интернет байланысын тексеріңіз.');
+    setTimeout(() => {
+        startScreen.classList.add("active");
+    }, 2800);
+
+    try {
+        statusText.textContent = "ИИ модель инициализациялануда...";
+        detector = await poseDetection.createDetector(
+            poseDetection.SupportedModels.MoveNet,
+            {
+                modelType: poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
+                enableSmoothing: true,
+                trackerType: "boundingBox"
+            }
+        );
+        statusText.textContent = "Модель дайын! Режимді таңдаңыз.";
+        btnPvp.disabled = false;
+        btnAi.disabled = false;
+    } catch (err) {
+        console.error(err);
+        statusText.textContent = "Қате орын алды! Бетті жаңартыңыз.";
     }
-    await tf.ready();
-    detector = await poseDetection.createDetector(
-      poseDetection.SupportedModels.MoveNet,
-      {
-        modelType: poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
-        enableSmoothing: true,
-        trackerType: 'boundingBox'
-      }
-    );
-    statusText.textContent = 'Модель дайын. Ойын режимін таңдаңыз.';
-    btnPvp.disabled = false;
-    btnAi.disabled = false;
-  } catch (error) {
-    console.error(error);
-    statusText.textContent = 'Модель жүктелмеді. Бетті жаңартып көріңіз.';
-  }
 }
 
 initModel();
 
 async function startGameMode(mode) {
-  initAudio();
-  gameMode = mode;
-  document.getElementById('p2-name-label').textContent = mode === 'ai' ? 'ИИ КЕЙІПКЕРІ' : '2-ОЙЫНШЫ';
-  const startScreen = document.getElementById('start-screen');
-  const statusText = document.getElementById('loading-status');
+    initAudio(); // Батырманы басқан кезде браузердің аудио рұқсатын беру
+    gameMode = mode;
+    aiPosition = null;
+    previousKeypoints = [null, null];
+    if (mode === 'ai') {
+        document.getElementById("p2-name-label").textContent = "ИИ РОБОТ";
+    } else {
+        document.getElementById("p2-name-label").textContent = "2-ОЙЫНШЫ";
+    }
 
-  statusText.textContent = 'Камера қосылуда...';
-  const cameraReady = await startCamera();
-  if (!cameraReady) {
-    startScreen.style.display = 'flex';
-    startScreen.classList.add('active');
-    statusText.textContent = 'Камера ашылмады. HTTPS бетінде ашып, рұқсат беріңіз.';
-    return;
-  }
-
-  startScreen.classList.remove('active');
-  startScreen.style.display = 'none';
-  startCountdown();
+    document.getElementById("start-screen").style.display = "none";
+    await startCamera();
+    startCountdown();
 }
 
 async function startCamera() {
-  try {
-    if (location.hostname.includes('script.google.com') || location.hostname.includes('script.googleusercontent.com')) {
-      throw new Error('Google Apps Script HTML Service ішінде камера шектеледі. Ойынды бөлек HTTPS бетінде ашыңыз.');
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+            audio: false
+        });
+        video.srcObject = stream;
+        await new Promise((resolve) => { video.onloadedmetadata = () => resolve(); });
+        await video.play();
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+    } catch (error) {
+        console.error(error);
+        alert("Камераны қосу мүмкін болмады.");
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error('Бұл бет камераны қоса алмайды. HTTPS немесе localhost қажет.');
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        facingMode: 'user'
-      },
-      audio: false
-    });
-    video.srcObject = stream;
-    await new Promise((resolve, reject) => {
-      if (video.readyState >= 1) return resolve();
-      video.onloadedmetadata = resolve;
-      video.onerror = () => reject(new Error('Камера бейнесі оқылмады.'));
-    });
-    await video.play();
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    return true;
-  } catch (error) {
-    console.error('Camera start error:', error);
-    alert('Камераны қосу мүмкін болмады. HTTPS сілтемесін ашып, браузерде камераға рұқсат беріңіз.\n\n' + error.message);
-    return false;
-  }
 }
 
 function startCountdown() {
-  const count = document.getElementById('countdown');
-  count.style.display = 'block';
-  let number = 3;
-  count.textContent = number;
-  const timer = setInterval(() => {
-    number -= 1;
-    if (number > 0) {
-      count.textContent = number;
-      return;
-    }
-    clearInterval(timer);
-    count.textContent = `РАУНД ${currentRound}!`;
-    setTimeout(() => {
-      count.style.display = 'none';
-      resetRoundState();
-      gameStarted = true;
-      startRoundTimer();
-      cancelAnimationFrame(animationRequest);
-      detect();
-    }, 700);
-  }, 1000);
-}
+    const count = document.getElementById("countdown");
+    count.style.display = "block";
+    let number = 3;
+    count.textContent = number;
 
-function resetRoundState() {
-  scores = [0, 0];
-  energy = [0, 0];
-  combo = [0, 0];
-  gestureCounts = [0, 0];
-  lastGestureAt = [0, 0];
-  lastComboAt = [0, 0];
-  handsWereRaised = [false, false];
-  previousKeypoints = [null, null];
-  aiState = {
-    x: null,
-    side: null,
-    action: 'idle',
-    actionStartedAt: 0,
-    actionEndsAt: 0,
-    nextDecisionAt: performance.now() + 900,
-    lastScoredAt: 0,
-    walkPhase: 0
-  };
-  updateHUD();
-  updateTimerDisplay();
-  document.getElementById('action1').textContent = '🔵 Қимылды күтіп тұр...';
-  document.getElementById('action2').textContent = '🔴 Қимылды күтіп тұр...';
-  document.getElementById('block1').style.display = 'none';
-  document.getElementById('block2').style.display = 'none';
+    const timer = setInterval(() => {
+        number--;
+        if (number > 0) {
+            count.textContent = number;
+        } else {
+            clearInterval(timer);
+            count.textContent = `РАУНД ${currentRound}!`;
+            setTimeout(() => {
+                count.style.display = "none";
+                resetRoundState();
+                gameStarted = true;
+                countdownFinished = true;
+                startRoundTimer();
+                detect();
+            }, 800);
+        }
+    }, 1000);
 }
 
 function startRoundTimer() {
-  roundTimer = 60;
-  updateTimerDisplay();
-  clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
-    if (!gameStarted) return;
-    roundTimer -= 1;
+    roundTimer = 60;
     updateTimerDisplay();
-    if (roundTimer <= 0) {
-      clearInterval(timerInterval);
-      const winner = scores[0] >= scores[1] ? 0 : 1;
-      endRound(winner, 'УАҚЫТ АЯҚТАЛДЫ!');
-    }
-  }, 1000);
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(() => {
+        if (!gameStarted) return;
+        roundTimer--;
+        updateTimerDisplay();
+
+        if (roundTimer <= 0) {
+            clearInterval(timerInterval);
+            let winP = health[0] >= health[1] ? 0 : 1;
+            endRound(winP, "УАҚЫТ БІТКІ! ЖАН БОЙЫНША");
+        }
+    }, 1000);
 }
 
 function updateTimerDisplay() {
-  document.getElementById('round-timer-box').textContent = `РАУНД ${currentRound}/${maxRounds} | ⏳ ${roundTimer}с`;
+    document.getElementById("round-timer-box").textContent = `РАУНД ${currentRound}/${maxRounds} | ⏳ ${roundTimer}с`;
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
+function resetRoundState() {
+    health = [100, 100];
+    energy = [0, 0];
+    combo = [0, 0];
+    projectiles = [];
+    previousKeypoints = [null, null];
+    lastAttack = [0, 0];
+    aiPhase = 0;
+    lastAiAction = 0;
+    stats = { hits: [0, 0], supers: [0, 0], totalDamageDealt: [0, 0] };
+    updateHUD();
 }
 
 function distance(a, b) {
-  if (!a || !b) return Infinity;
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return Math.hypot(dx, dy);
+    if (!a || !b) return Infinity;
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
 }
 
 function getPlayerCenter(keypoints) {
-  if (!keypoints) return null;
-  const indexes = [0, 5, 6, 11, 12];
-  const valid = indexes.map(index => keypoints[index]).filter(point => point && point.score > 0.25);
-  if (valid.length < 2) return null;
-  const total = valid.reduce((sum, point) => ({ x: sum.x + point.x, y: sum.y + point.y }), { x: 0, y: 0 });
-  return { x: total.x / valid.length, y: total.y / valid.length };
+    const validPoints = [0, 5, 6, 11, 12].map(i => keypoints[i]).filter(p => p && p.score > 0.15);
+    if (validPoints.length === 0) return null;
+    const sum = validPoints.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+    return { x: sum.x / validPoints.length, y: sum.y / validPoints.length };
 }
 
-function minimumSafeGap() {
-  return Math.max(MIN_SAFE_GAP_PX, canvas.width * MIN_SAFE_GAP_RATIO);
+function getBodyScale(keypoints) {
+    const shoulderWidth = distance(keypoints[5], keypoints[6]);
+    const torsoHeight = distance(keypoints[5], keypoints[11]);
+    const scale = Math.max(shoulderWidth || 0, torsoHeight || 0);
+    return Math.max(55, Math.min(180, scale));
 }
 
-function registerGesture(player, label, points) {
-  if (!gameStarted) return;
-  const now = performance.now();
-  if (now - lastGestureAt[player] < GESTURE_COOLDOWN_MS) return;
-  lastGestureAt[player] = now;
-  if (now - lastComboAt[player] > COMBO_TIMEOUT_MS) combo[player] = 0;
-  combo[player] += 1;
-  lastComboAt[player] = now;
-  scores[player] = Math.min(100, scores[player] + points);
-  energy[player] = Math.min(100, energy[player] + points * 2);
-  gestureCounts[player] += 1;
-  updateHUD();
-  document.getElementById(player === 0 ? 'action1' : 'action2').textContent = label;
-  const status = document.getElementById(player === 0 ? 'block1' : 'block2');
-  status.style.display = 'block';
-  showPoints(player, points);
-  playSound('score');
-
-  if (scores[player] >= 100) {
-    endRound(player, '100 ҰПАЙ ЖИНАЛДЫ!');
-  }
+// A virtual hit zone lets players stand apart. A hit only counts when a limb
+// moves quickly toward the opponent and enters this body-relative zone.
+function isCleanStrike(current, previous, partId, enemyCenter) {
+    const point = current[partId];
+    const oldPoint = previous[partId];
+    const center = getPlayerCenter(current);
+    if (!point || !oldPoint || !center || point.score < 0.25 || oldPoint.score < 0.25) return false;
+    const bodyScale = getBodyScale(current);
+    const enemyDistance = distance(point, enemyCenter);
+    const movement = { x: point.x - oldPoint.x, y: point.y - oldPoint.y };
+    const speed = Math.hypot(movement.x, movement.y);
+    const toward = (enemyCenter.x - point.x) * movement.x + (enemyCenter.y - point.y) * movement.y;
+    const extension = distance(point, center);
+    return speed > Math.max(HIT_SPEED_THRESHOLD, bodyScale * 0.075) &&
+        toward > 0 && extension > bodyScale * 0.48 &&
+        enemyDistance < bodyScale * HIT_DISTANCE;
 }
 
-function showPoints(player, points) {
-  const element = document.createElement('div');
-  element.className = 'damage';
-  element.textContent = `+${points}`;
-  element.style.color = player === 0 ? '#00eaff' : '#ff0055';
-  element.style.left = player === 0 ? '25%' : '70%';
-  element.style.top = `${34 + Math.random() * 8}%`;
-  document.getElementById('game').appendChild(element);
-  setTimeout(() => element.remove(), 750);
+/* ---------------- ATTACK & DAMAGE ---------------- */
+function attack(player, type, damage, isSuper = false) {
+    if (!gameStarted) return;
+
+    const now = performance.now();
+    if (!isSuper && now - lastAttack[player] < ATTACK_COOLDOWN) return;
+
+    if (!isSuper) {
+        lastAttack[player] = now;
+        if (now - lastCombo[player] > COMBO_TIMEOUT) combo[player] = 0;
+        combo[player]++;
+        lastCombo[player] = now;
+        energy[player] = Math.min(100, energy[player] + 12);
+        stats.hits[player]++;
+        playSound('hit');
+    } else {
+        stats.supers[player]++;
+        playSound('super');
+    }
+
+    const enemy = player === 0 ? 1 : 0;
+    let finalDmg = damage;
+
+    if (isBlocking[enemy]) {
+        finalDmg = Math.round(damage * 0.2);
+        type += " (БЛОК!)";
+        playSound('block');
+    }
+
+    health[enemy] -= finalDmg;
+    if (health[enemy] < 0) health[enemy] = 0;
+    stats.totalDamageDealt[player] += finalDmg;
+
+    updateHUD();
+    document.getElementById(player === 0 ? "action1" : "action2").textContent = type;
+    showDamage(enemy, finalDmg, isSuper);
+
+    if (health[enemy] <= 0) {
+        endRound(player, (player === 0 ? "🔵 1-ОЙЫНШЫ" : (gameMode === 'ai' ? "🤖 ИИ РОБОТ" : "🔴 2-ОЙЫНШЫ")) + " РАУНДТЫ ЖЕҢДІ!");
+    }
+}
+
+function shootSuperAttack(player, startPos, targetPos, type) {
+    if (energy[player] < 100) return; 
+    energy[player] = 0; 
+    updateHUD();
+
+    let color = player === 0 ? "#00eaff" : "#ff0055";
+    let nameText = "";
+    let dmg = 35;
+
+    if (type === 'sphere') { nameText = "💥 ЭНЕРГО ШАР!"; color = "#00ff88"; }
+    else if (type === 'flame') { nameText = "🔥 ОТТЫ ТЫНЫС!"; color = "#ff5500"; dmg = 40; }
+    else if (type === 'lightning') { nameText = "⚡ НАЙЗАҒАЙ!"; color = "#ffff00"; dmg = 45; }
+    else if (type === 'laser') { nameText = "🧊 МҰЗДЫ ЛАЗЕР!"; color = "#00d9ff"; dmg = 38; }
+
+    projectiles.push({
+        x: startPos.x, y: startPos.y,
+        targetX: targetPos.x, targetY: targetPos.y,
+        player: player, speed: 28, radius: 40,
+        kind: type, color: color, damage: dmg
+    });
+
+    document.getElementById(player === 0 ? "action1" : "action2").textContent = `СУПЕР: ${nameText}`;
+}
+
+function showDamage(targetPlayer, damage, isSuper) {
+    const element = document.createElement("div");
+    element.className = "damage";
+    element.textContent = (isSuper ? "⚡ -" : "-") + damage;
+    if(isSuper) element.style.color = "#ffaa00";
+
+    let leftPercent = targetPlayer === 0 ? 25 : 70;
+    element.style.left = leftPercent + "%";
+    element.style.top = (35 + Math.random() * 10) + "%";
+    document.getElementById("game").appendChild(element);
+    setTimeout(() => element.remove(), 700);
 }
 
 function updateHUD() {
-  document.getElementById('health1').style.width = `${scores[0]}%`;
-  document.getElementById('health2').style.width = `${scores[1]}%`;
-  document.getElementById('energy1').style.width = `${energy[0]}%`;
-  document.getElementById('energy2').style.width = `${energy[1]}%`;
-  document.getElementById('combo1').textContent = `Қимыл: ${gestureCounts[0]} | x${combo[0]}`;
-  document.getElementById('combo2').textContent = `Қимыл: ${gestureCounts[1]} | x${combo[1]}`;
-  document.getElementById('wins1').textContent = roundWins[0];
-  document.getElementById('wins2').textContent = roundWins[1];
+    document.getElementById("health1").style.width = health[0] + "%";
+    document.getElementById("health2").style.width = health[1] + "%";
+    document.getElementById("energy1").style.width = energy[0] + "%";
+    document.getElementById("energy2").style.width = energy[1] + "%";
+    document.getElementById("combo1").textContent = "Комбо: x" + combo[0];
+    document.getElementById("combo2").textContent = "Комбо: x" + combo[1];
+    document.getElementById("wins1").textContent = roundWins[0];
+    document.getElementById("wins2").textContent = roundWins[1];
 }
 
-function endRound(winnerPlayer, message) {
-  if (!gameStarted) return;
-  gameStarted = false;
-  clearInterval(timerInterval);
-  cancelAnimationFrame(animationRequest);
-  roundWins[winnerPlayer] += 1;
-  updateHUD();
+/* ---------------- ROUND END & STATS ---------------- */
+function endRound(winnerPlayer, msg) {
+    gameStarted = false;
+    clearInterval(timerInterval);
+    roundWins[winnerPlayer]++;
+    updateHUD();
 
-  const winnerBox = document.getElementById('winner');
-  const winnerText = document.getElementById('winnerText');
-  const statsContent = document.getElementById('stats-content');
-  const nextBtn = document.getElementById('next-round-btn');
-  const name1 = '1-ОЙЫНШЫ';
-  const name2 = gameMode === 'ai' ? 'ИИ КЕЙІПКЕРІ' : '2-ОЙЫНШЫ';
+    const winnerBox = document.getElementById("winner");
+    const winnerText = document.getElementById("winnerText");
+    const statsContent = document.getElementById("stats-content");
+    const nextBtn = document.getElementById("next-round-btn");
 
-  winnerText.textContent = `🏆 ${message} ${winnerPlayer === 0 ? name1 : name2} ЖЕҢІМПАЗ!`;
-  statsContent.innerHTML = `
-    <div style="font-weight:bold; color:#00eaff; margin-bottom:8px; text-align:center;">📊 РАУНД НӘТИЖЕСІ</div>
-    <div class="stats-row-item"><span>${name1} ұпайы:</span><span><b>${scores[0]}</b></span></div>
-    <div class="stats-row-item"><span>${name2} ұпайы:</span><span><b>${scores[1]}</b></span></div>
-    <div class="stats-row-item"><span>${name1} қимылдары:</span><span><b>${gestureCounts[0]}</b></span></div>
-    <div class="stats-row-item"><span>${name2} қимылдары:</span><span><b>${gestureCounts[1]}</b></span></div>
-  `;
+    winnerText.innerHTML = `🏆 ${msg}`;
 
-  if (roundWins[0] >= 2 || roundWins[1] >= 2 || currentRound >= maxRounds) {
-    const finalWinner = roundWins[0] >= roundWins[1] ? name1 : name2;
-    winnerText.textContent = `🏆 ОЙЫН АЯҚТАЛДЫ! ${finalWinner} ЧЕМПИОН!`;
-    nextBtn.textContent = '🔄 БАСЫНАН БАСТАУ';
-    nextBtn.onclick = () => location.reload();
-  } else {
-    nextBtn.textContent = '➡ КЕЛЕСІ РАУНД';
-    nextBtn.onclick = () => {
-      currentRound += 1;
-      winnerBox.style.display = 'none';
-      startCountdown();
-    };
-  }
-  winnerBox.style.display = 'block';
-}
+    let p2Label = gameMode === 'ai' ? 'ИИ Робот' : '2-Ойыншы';
+    statsContent.innerHTML = `
+        <div style="font-weight:bold; color:#00eaff; margin-bottom:8px; text-align:center;">📊 РАУНД СТАТИСТИКАСЫ</div>
+        <div class="stats-row-item"><span>Соққылар (1-Ойыншы):</span> <span><b>${stats.hits[0]}</b></span></div>
+        <div class="stats-row-item"><span>Соққылар (${p2Label}):</span> <span><b>${stats.hits[1]}</b></span></div>
+        <div class="stats-row-item"><span>Супер-атакалар (1 / 2):</span> <span><b>${stats.supers[0]} / ${stats.supers[1]}</b></span></div>
+        <div class="stats-row-item"><span>Қалған Жан (1-Ойыншы):</span> <span><b>${health[0]}%</b></span></div>
+        <div class="stats-row-item"><span>Қалған Жан (${p2Label}):</span> <span><b>${health[1]}%</b></span></div>
+    `;
 
-function drawSkeleton(keypoints, player) {
-  const color = player === 0 ? '#00eaff' : '#ff0055';
-  const links = [
-    [0, 1], [0, 2], [1, 3], [2, 4],
-    [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
-    [5, 11], [6, 12], [11, 12],
-    [11, 13], [13, 15], [12, 14], [14, 16]
-  ];
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(3, canvas.width / 260);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 11;
-  for (const [aIndex, bIndex] of links) {
-    const a = keypoints[aIndex];
-    const b = keypoints[bIndex];
-    if (!a || !b || a.score < 0.25 || b.score < 0.25) continue;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-  }
-  for (const point of keypoints) {
-    if (!point || point.score < 0.25) continue;
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, Math.max(4, canvas.width / 550), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function makePoint(x, y) {
-  return { x, y, score: 0.95 };
-}
-
-// A separate animated, non-contact AI avatar. It walks to a safe distance and performs simple gestures.
-function generateAIPose(playerCenter, now) {
-  const width = canvas.width || 1280;
-  const height = canvas.height || 720;
-  const margin = Math.max(90, width * 0.08);
-  const safeGap = Math.max(230, width * 0.18);
-  const preferredGap = Math.max(safeGap + 35, Math.min(370, width * 0.30));
-
-  if (aiState.side === null) {
-    const leftRoom = playerCenter.x - margin;
-    const rightRoom = width - margin - playerCenter.x;
-    aiState.side = rightRoom >= leftRoom ? 1 : -1;
-    aiState.x = clamp(playerCenter.x + aiState.side * Math.min(preferredGap + 220, width * 0.44), margin, width - margin);
-    aiState.nextDecisionAt = now + 700;
-  }
-
-  const targetX = clamp(playerCenter.x + aiState.side * preferredGap, margin, width - margin);
-  const delta = targetX - aiState.x;
-  const mustWalk = Math.abs(delta) > 18;
-  if (mustWalk) {
-    aiState.action = 'walk';
-    aiState.x += clamp(delta, -3.0, 3.0);
-    aiState.walkPhase += 0.18;
-    aiState.actionEndsAt = now + 120;
-  } else if (now >= aiState.actionEndsAt && now >= aiState.nextDecisionAt) {
-    aiState.action = Math.random() < 0.62 ? 'raise' : 'wave';
-    aiState.actionStartedAt = now;
-    aiState.actionEndsAt = now + 650;
-    aiState.nextDecisionAt = now + 1250 + Math.random() * 650;
-  } else if (now >= aiState.actionEndsAt) {
-    aiState.action = 'idle';
-  }
-
-  const unit = Math.min(1.15, Math.max(0.75, height / 720));
-  const x = aiState.x;
-  const baseY = clamp(playerCenter.y, height * 0.30, height * 0.58);
-  const shoulderY = baseY - 38 * unit;
-  const hipY = baseY + 72 * unit;
-  const shoulderHalf = 38 * unit;
-  const hipHalf = 27 * unit;
-  const gait = aiState.action === 'walk' ? Math.sin(aiState.walkPhase) : 0;
-  const facing = -aiState.side;
-  const armSwing = gait * 18 * unit;
-  const legSwing = gait * 22 * unit;
-
-  const pose = new Array(17);
-  pose[0] = makePoint(x, baseY - 112 * unit);
-  pose[1] = makePoint(x - 9 * unit, baseY - 118 * unit);
-  pose[2] = makePoint(x + 9 * unit, baseY - 118 * unit);
-  pose[3] = makePoint(x - 20 * unit, baseY - 111 * unit);
-  pose[4] = makePoint(x + 20 * unit, baseY - 111 * unit);
-  pose[5] = makePoint(x - shoulderHalf, shoulderY);
-  pose[6] = makePoint(x + shoulderHalf, shoulderY);
-  pose[11] = makePoint(x - hipHalf, hipY);
-  pose[12] = makePoint(x + hipHalf, hipY);
-
-  let leftElbow = { x: x - 58 * unit, y: shoulderY + 45 * unit + armSwing };
-  let rightElbow = { x: x + 58 * unit, y: shoulderY + 45 * unit - armSwing };
-  let leftWrist = { x: x - 48 * unit, y: shoulderY + 88 * unit + armSwing };
-  let rightWrist = { x: x + 48 * unit, y: shoulderY + 88 * unit - armSwing };
-
-  const actionProgress = aiState.action === 'raise' || aiState.action === 'wave'
-    ? clamp((now - aiState.actionStartedAt) / 450, 0, 1)
-    : 0;
-  if (aiState.action === 'raise') {
-    const lift = Math.sin(actionProgress * Math.PI) * 95 * unit;
-    leftElbow = { x: x - 58 * unit, y: shoulderY - 8 * unit - lift * 0.55 };
-    rightElbow = { x: x + 58 * unit, y: shoulderY - 8 * unit - lift * 0.55 };
-    leftWrist = { x: x - 60 * unit, y: shoulderY - 22 * unit - lift };
-    rightWrist = { x: x + 60 * unit, y: shoulderY - 22 * unit - lift };
-  } else if (aiState.action === 'wave') {
-    const wave = Math.sin((now - aiState.actionStartedAt) / 85) * 20 * unit;
-    const raisedX = facing > 0 ? x + 60 * unit : x - 60 * unit;
-    const raisedElbowX = facing > 0 ? x + 52 * unit : x - 52 * unit;
-    if (facing > 0) {
-      rightElbow = { x: raisedElbowX, y: shoulderY - 30 * unit };
-      rightWrist = { x: raisedX + wave, y: shoulderY - 70 * unit };
+    if (roundWins[0] >= 2 || roundWins[1] >= 2 || currentRound >= maxRounds) {
+        let finalWinner = roundWins[0] > roundWins[1] ? "🔵 1-ОЙЫНШЫ" : (gameMode === 'ai' ? "🤖 ИИ РОБОТ" : "🔴 2-ОЙЫНШЫ");
+        winnerText.innerHTML = `🏆 ОЙЫН АЯҚТАЛДЫ!<br>${finalWinner} ЧЕМПИОН!`;
+        nextBtn.textContent = "🔄 БАСЫНАН БАСТАУ";
+        nextBtn.onclick = () => location.reload();
     } else {
-      leftElbow = { x: raisedElbowX, y: shoulderY - 30 * unit };
-      leftWrist = { x: raisedX + wave, y: shoulderY - 70 * unit };
+        nextBtn.textContent = "➡ КЕЛЕСІ РАУНД";
+        nextBtn.onclick = () => {
+            currentRound++;
+            winnerBox.style.display = "none";
+            startCountdown();
+        };
     }
-  }
-
-  pose[7] = makePoint(leftElbow.x, leftElbow.y);
-  pose[8] = makePoint(rightElbow.x, rightElbow.y);
-  pose[9] = makePoint(leftWrist.x, leftWrist.y);
-  pose[10] = makePoint(rightWrist.x, rightWrist.y);
-
-  pose[13] = makePoint(x - 35 * unit - legSwing * 0.35, hipY + 82 * unit);
-  pose[14] = makePoint(x + 35 * unit + legSwing * 0.35, hipY + 82 * unit);
-  pose[15] = makePoint(x - 45 * unit - legSwing, hipY + 165 * unit + Math.abs(gait) * 8 * unit);
-  pose[16] = makePoint(x + 45 * unit + legSwing, hipY + 165 * unit + Math.abs(gait) * 8 * unit);
-
-  if ((aiState.action === 'raise' || aiState.action === 'wave') && now - aiState.actionStartedAt > 300 && now - aiState.lastScoredAt > 1800) {
-    aiState.lastScoredAt = now;
-    registerGesture(1, aiState.action === 'raise' ? '🤖 ИИ: ЕКІ ҚОЛЫН КӨТЕРДІ' : '🤖 ИИ: ҚОЛ БҰЛҒАДЫ', aiState.action === 'raise' ? 7 : 5);
-  }
-  return pose;
+    winnerBox.style.display = "block";
 }
 
-function processHumanGesture(keypoints, player, enemyCenter) {
-  if (!keypoints || !enemyCenter) return;
-  const center = getPlayerCenter(keypoints);
-  if (!center) return;
+/* ---------------- SKELETON RENDER ---------------- */
+function drawSkeleton(keypoints, player) {
+    const mainColor = player === 0 ? "#00eaff" : "#ff0055";
+    ctx.save();
+    ctx.strokeStyle = mainColor;
+    ctx.fillStyle = mainColor;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = mainColor;
+    ctx.shadowBlur = 12;
 
-  const safeGap = Math.abs(center.x - enemyCenter.x);
-  if (safeGap < minimumSafeGap()) {
-    document.getElementById(player === 0 ? 'action1' : 'action2').textContent = '↔ ҚАУІПСІЗ АРАЛЫҚТЫ САҚТАҢЫЗ';
-    handsWereRaised[player] = false;
-    previousKeypoints[player] = keypoints.map(point => point ? { ...point } : point);
-    return;
-  }
-
-  const leftWrist = keypoints[9];
-  const rightWrist = keypoints[10];
-  const leftShoulder = keypoints[5];
-  const rightShoulder = keypoints[6];
-  const confident = [leftWrist, rightWrist, leftShoulder, rightShoulder].every(point => point && point.score > 0.30);
-  if (!confident) return;
-
-  const bothRaised = leftWrist.y < leftShoulder.y - 28 && rightWrist.y < rightShoulder.y - 28;
-  if (bothRaised && !handsWereRaised[player]) {
-    registerGesture(player, '🙌 ЕКІ ҚОЛДЫ КӨТЕРУ', 10);
-  }
-  handsWereRaised[player] = bothRaised;
-
-  const previous = previousKeypoints[player];
-  if (previous) {
-    const candidates = [
-      { wristIndex: 9, shoulderIndex: 5 },
-      { wristIndex: 10, shoulderIndex: 6 }
+    const connections = [
+        [0, 1], [0, 2], [1, 3], [2, 4],
+        [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
+        [5, 11], [6, 12], [11, 12],
+        [11, 13], [13, 15], [12, 14], [14, 16]
     ];
-    for (const candidate of candidates) {
-      const wrist = keypoints[candidate.wristIndex];
-      const prevWrist = previous[candidate.wristIndex];
-      const shoulder = keypoints[candidate.shoulderIndex];
-      if (!wrist || !prevWrist || !shoulder || wrist.score < 0.35 || prevWrist.score < 0.35) continue;
-      const isRaised = wrist.y < shoulder.y - 12;
-      const sideToSideMotion = Math.abs(wrist.x - prevWrist.x) > 14;
-      if (isRaised && sideToSideMotion) {
-        registerGesture(player, '👋 ҚОЛ БҰЛҒАУ', 5);
-        break;
-      }
+
+    for (const [aIndex, bIndex] of connections) {
+        const a = keypoints[aIndex];
+        const b = keypoints[bIndex];
+        if (!a || !b || a.score < 0.15 || b.score < 0.15) continue;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
     }
-  }
-  previousKeypoints[player] = keypoints.map(point => point ? { ...point } : point);
+
+    for (const point of keypoints) {
+        if (!point || point.score < 0.15) continue;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function updateAndDrawProjectiles() {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        let p = projectiles[i];
+        let dx = p.targetX - p.x;
+        let dy = p.targetY - p.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < p.speed) {
+            attack(p.player, `⚡ ${p.kind.toUpperCase()} СОҚҚЫСЫ!`, p.damage, true);
+            projectiles.splice(i, 1);
+        } else {
+            p.x += (dx / dist) * p.speed;
+            p.y += (dy / dist) * p.speed;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 30;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+}
+
+/* ---------------- AI LOGIC ---------------- */
+let aiLastMove = 0;
+function updateAIBot(aiKeypoints, playerIndex, enemyCenter) {
+    if (!gameStarted || !enemyCenter) return;
+    const now = performance.now();
+    const aiCenter = getPlayerCenter(aiKeypoints);
+    if (!aiCenter) return;
+    const reach = getBodyScale(aiKeypoints) * 1.9;
+    const inRange = distance(aiCenter, enemyCenter) < reach * 1.45;
+    if (now - aiLastMove < 1050 || !inRange) return;
+    aiLastMove = now;
+
+    if (energy[playerIndex] >= 100 && Math.random() < 0.28) {
+        const types = ['sphere', 'flame', 'lightning', 'laser'];
+        shootSuperAttack(playerIndex, aiKeypoints[9] || aiCenter, enemyCenter,
+            types[Math.floor(Math.random() * types.length)]);
+    } else if (Math.random() < 0.78) {
+        attack(playerIndex, "🤖 ИИ ҚАРСЫ СОҚҚЫ ЖАСАДЫ!", 6, false);
+    } else {
+        isBlocking[playerIndex] = true;
+        document.getElementById("block2").style.display = "block";
+        setTimeout(() => {
+            isBlocking[playerIndex] = false;
+            document.getElementById("block2").style.display = "none";
+        }, 700);
+    }
+}
+
+function generateAIPose(enemyKeypoints) {
+    const enemyCenter = getPlayerCenter(enemyKeypoints);
+    const w = canvas.width || 1280;
+    const h = canvas.height || 720;
+    const now = performance.now();
+    aiPhase += 0.055;
+
+    if (!aiPosition) aiPosition = { x: enemyCenter && enemyCenter.x < w * 0.52 ? w * 0.78 : w * 0.22 };
+    const side = enemyCenter && enemyCenter.x < w * 0.52 ? 1 : -1;
+    const desiredX = enemyCenter ? enemyCenter.x + side * Math.min(w * 0.18, 160) : w * 0.75;
+    // Robot walks toward the player but keeps a visible gap.
+    aiPosition.x += Math.max(-2.0, Math.min(2.0, desiredX - aiPosition.x)) * 0.018;
+
+    const x = aiPosition.x;
+    const bob = Math.sin(aiPhase * 2) * 5;
+    const walk = Math.sin(aiPhase) * 13;
+    const attackPulse = Math.sin(now / 420) > 0.88 ? 1 : 0;
+    const y = h * 0.31 + bob;
+    const armReach = attackPulse ? 42 : 0;
+    // MoveNet's 17-point order: nose, eyes, ears, shoulders, elbows, wrists,
+    // hips, knees, ankles. All points form a coherent animated humanoid.
+    const pts = [
+      [x, y-78], [x-9,y-84], [x+9,y-84], [x-20,y-78], [x+20,y-78],
+      [x-28,y-48], [x+28,y-48], [x-53,y-5], [x+53,y-5],
+      [x-side*(62+armReach),y+25], [x+side*62,y+25],
+      [x-17,y+28], [x+17,y+28], [x-21+walk,y+88], [x+21-walk,y+88],
+      [x-25+walk,y+150], [x+25-walk,y+150]
+    ];
+    const keypoints = pts.map(([px,py]) => ({x:px,y:py,score:0.98}));
+    updateAIBot(keypoints, 1, enemyCenter);
+    return keypoints;
+}
+
+/* ---------------- TRACKING & HIT DETECTION ---------------- */
+function detectAttacks(detectedPoses) {
+    if (detectedPoses.length === 0) return;
+
+    let currentPlayers = detectedPoses.map(p => p.keypoints);
+    
+    if (gameMode === 'ai') {
+        let p0 = currentPlayers[0];
+        let p1Generated = generateAIPose(p0); 
+        let assignedPlayers = [p0, p1Generated];
+        processPlayerLogic(assignedPlayers);
+    } else {
+        if (currentPlayers.length < 2) return;
+        currentPlayers.sort((a, b) => {
+            const ac = getPlayerCenter(a);
+            const bc = getPlayerCenter(b);
+            return (ac ? ac.x : 0) - (bc ? bc.x : 0);
+        });
+        let assignedPlayers = [currentPlayers[0], currentPlayers[1]];
+        processPlayerLogic(assignedPlayers);
+    }
+}
+
+function generateAIPose(enemyKeypoints) {
+    let enemyCenter = getPlayerCenter(enemyKeypoints);
+    let fakeX = enemyCenter ? enemyCenter.x - 300 : 400;
+    let keypoints = [];
+    for(let i=0; i<=16; i++) {
+        keypoints[i] = { x: fakeX + (i*5), y: 200 + (i*10), score: 0.9 };
+    }
+    updateAIBot(keypoints, 1, enemyCenter);
+    return keypoints;
+}
+
+function processPlayerLogic(assignedPlayers) {
+    assignedPlayers.forEach((currentPerson, i) => {
+        drawSkeleton(currentPerson, i);
+
+        const enemyIndex = i === 0 ? 1 : 0;
+        const enemyPerson = assignedPlayers[enemyIndex];
+        const enemyCenter = getPlayerCenter(enemyPerson);
+        
+        if (!enemyCenter) return;
+
+        if (!previousKeypoints[i]) {
+            previousKeypoints[i] = JSON.parse(JSON.stringify(currentPerson));
+            return;
+        }
+
+        const prevPerson = previousKeypoints[i];
+        let leftWrist = currentPerson[9];
+        let rightWrist = currentPerson[10];
+        let nose = currentPerson[0];
+        let prevNose = prevPerson[0];
+
+        let leftShoulder = currentPerson[5];
+        let rightShoulder = currentPerson[6];
+        if (leftWrist && rightWrist && leftShoulder && rightShoulder) {
+            let distL = distance(leftWrist, leftShoulder);
+            let distR = distance(rightWrist, rightShoulder);
+            if (distL < 90 && distR < 90) {
+                isBlocking[i] = true;
+                document.getElementById(i === 0 ? "block1" : "block2").style.display = "block";
+            } else {
+                isBlocking[i] = false;
+                document.getElementById(i === 0 ? "block1" : "block2").style.display = "none";
+            }
+        }
+
+        if (leftWrist && rightWrist && energy[i] >= 100 && distance(leftWrist, rightWrist) < 75) {
+            let chestPos = { x: (leftWrist.x + rightWrist.x)/2, y: (leftWrist.y + rightWrist.y)/2 };
+            shootSuperAttack(i, chestPos, enemyCenter, 'sphere');
+            return;
+        }
+
+        if (nose && prevNose && energy[i] >= 100 && distance(nose, prevNose) > 28) {
+            shootSuperAttack(i, nose, enemyCenter, 'flame');
+            return;
+        }
+
+        if (rightWrist && energy[i] >= 100 && rightWrist.y < currentPerson[6].y - 50) {
+            shootSuperAttack(i, rightWrist, enemyCenter, 'lightning');
+            return;
+        }
+
+        if (leftWrist && rightWrist && energy[i] >= 100 && distance(leftWrist, rightWrist) > 350) {
+            shootSuperAttack(i, leftWrist, enemyCenter, 'laser');
+            return;
+        }
+
+        const parts = [
+            { id: 9, name: "👊 СОЛ ҚОЛ СОҚҚЫСЫ!", damage: 5 },
+            { id: 10, name: "👊 ОҢ ҚОЛ СОҚҚЫСЫ!", damage: 5 },
+            { id: 15, name: "🦵 СОЛ АЯҚ СОҚҚЫСЫ!", damage: 8 },
+            { id: 16, name: "🦵 ОҢ АЯҚ СОҚҚЫСЫ!", damage: 8 },
+            { id: 0, name: "🧠 БАСПЕН СОҚҚЫ!", damage: 7 }
+        ];
+
+        for (const part of parts) {
+            const currPoint = currentPerson[part.id];
+            const prevPoint = prevPerson[part.id];
+
+            if (currPoint && prevPoint && currPoint.score > 0.15 && prevPoint.score > 0.15) {
+                if (isCleanStrike(currentPerson, prevPerson, part.id, enemyCenter)) {
+                    attack(i, part.name, part.damage, false);
+                    break;
+                }
+            }
+        }
+        previousKeypoints[i] = JSON.parse(JSON.stringify(currentPerson));
+    });
 }
 
 async function detect() {
-  if (!detector || !gameStarted || video.readyState < 2) return;
-  try {
-    const poses = await detector.estimatePoses(video, {
-      maxPoses: gameMode === 'ai' ? 1 : 2,
-      flipHorizontal: true
-    });
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const validPoses = poses.filter(pose => pose.score > 0.20 && pose.keypoints);
+    if (!detector || !gameStarted) return;
 
-    if (gameMode === 'ai') {
-      if (validPoses.length >= 1) {
-        const humanPose = validPoses[0].keypoints;
-        const humanCenter = getPlayerCenter(humanPose);
-        if (humanCenter) {
-          const aiPose = generateAIPose(humanCenter, performance.now());
-          const aiCenter = getPlayerCenter(aiPose);
-          drawSkeleton(humanPose, 0);
-          drawSkeleton(aiPose, 1);
-          processHumanGesture(humanPose, 0, aiCenter);
-          document.getElementById('action2').textContent = aiState.action === 'walk'
-            ? '🤖 ИИ ЖҮРІП КЕЛЕДІ...'
-            : '🤖 ИИ ҚИМЫЛ ЖАСАП ЖАТЫР';
-        }
-      } else {
-        document.getElementById('action1').textContent = '🔵 ОЙЫНШЫ ІЗДЕЛУДЕ...';
-      }
-    } else if (validPoses.length >= 2) {
-      const ordered = validPoses.slice(0, 2).sort((a, b) => {
-        const centerA = getPlayerCenter(a.keypoints);
-        const centerB = getPlayerCenter(b.keypoints);
-        return (centerA ? centerA.x : 0) - (centerB ? centerB.x : 0);
-      });
-      const first = ordered[0].keypoints;
-      const second = ordered[1].keypoints;
-      const firstCenter = getPlayerCenter(first);
-      const secondCenter = getPlayerCenter(second);
-      if (firstCenter && secondCenter) {
-        drawSkeleton(first, 0);
-        drawSkeleton(second, 1);
-        processHumanGesture(first, 0, secondCenter);
-        processHumanGesture(second, 1, firstCenter);
-      }
+    const poses = await detector.estimatePoses(video, {
+        maxPoses: gameMode === 'ai' ? 1 : 2,
+        flipHorizontal: true
+    });
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let validPoses = poses.filter(p => p.score > 0.15);
+
+    if (countdownFinished && (validPoses.length >= (gameMode === 'ai' ? 1 : 2))) {
+        detectAttacks(validPoses);
     } else {
-      validPoses.forEach((pose, index) => drawSkeleton(pose.keypoints, index));
-      document.getElementById('action1').textContent = '🔵 ЕКІ ОЙЫНШЫНЫ КАМЕРАҒА ТҮСІРІҢІЗ';
+        validPoses.forEach((pose, index) => {
+            drawSkeleton(pose.keypoints, index);
+        });
     }
-  } catch (error) {
-    console.error('Pose detection error:', error);
-    document.getElementById('action1').textContent = '⚠ ҚИМЫЛДЫ ТАНУ ҚАТЕСІ';
-  }
-  if (gameStarted) animationRequest = requestAnimationFrame(detect);
+
+    updateAndDrawProjectiles();
+
+    if (validPoses.length === 0) {
+        document.getElementById("action1").textContent = "🔵 Ойыншы ізделуде...";
+    } else {
+        document.getElementById("action1").textContent = gameMode === 'ai' ? "🔵 Қимыл жаса — ИИ жақындап келеді" : "🔵 Соққыға дайын!";
+    }
+
+    requestAnimationFrame(detect);
 }
 
-window.addEventListener('beforeunload', () => {
-  clearInterval(timerInterval);
-  cancelAnimationFrame(animationRequest);
-  if (video.srcObject) {
-    video.srcObject.getTracks().forEach(track => track.stop());
-  }
-});
 </script>
 </body>
 </html>
